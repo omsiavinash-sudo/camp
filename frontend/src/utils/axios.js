@@ -44,12 +44,19 @@ api.interceptors.response.use(
       }
     }
 
-    // Handle 401 Unauthorized globally (optional)
-    if (error.response && error.response.status === 401) {
-      console.warn('Unauthorized — clearing token and redirecting to login');
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      window.location.href = '/login';
+    // Handle 401 Unauthorized and 403 Forbidden globally
+    // Only redirect to login if we're not already on the login page and token exists
+    if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+      const currentPath = window.location.pathname;
+      const hasToken = localStorage.getItem('token');
+      
+      // Only auto-logout if we have a token and it's invalid (not just missing)
+      if (currentPath !== '/login' && hasToken && error.response.status === 401) {
+        console.warn('Token is invalid or expired, logging out...');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
     }
 
     return Promise.reject(error);

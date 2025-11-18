@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { verifyToken, isAdmin } = require('../middleware/auth.middleware');
+const { verifyToken, isAdmin, verifyAdminPassword } = require('../middleware/auth.middleware');
 const db = require('../config/database');
 
 router.use((req, res, next) => {
@@ -115,6 +115,63 @@ router.put('/:id', [verifyToken, isAdmin], async (req, res) => {
     console.error(error);
     // return detailed error in dev to help debugging
     res.status(500).json({ message: error.message || "Server error" });
+  }
+});
+
+// Delete camp (admin only)
+router.delete('/:id', [verifyToken, isAdmin, verifyAdminPassword], async (req, res) => {
+  console.log('Delete camp request by user:', req.user);
+  console.log('Deleting camp ID:', req.params.id);
+
+  let conn;
+  try {
+    conn = await db.getConnection();
+    await conn.beginTransaction();
+
+    // Get all registration IDs for this camp
+    const [registrations] = await conn.query(
+      'SELECT registration_id FROM registrations WHERE camp_id = ?',
+      [req.params.id]
+    );
+    
+    if (registrations.length > 0) {
+      const registrationIds = registrations.map(r => r.registration_id);
+      
+      // Delete registration_reasons first (child table)
+      await conn.query(
+        'DELETE FROM registration_reasons WHERE registration_id IN (?)',
+        [registrationIds]
+      );
+      
+      // Delete doctor_exams related to these registrations
+      await conn.query(
+        'DELETE FROM doctor_exams WHERE registration_id IN (?)',
+        [registrationIds]
+      );
+    }
+    
+    // Delete registrations
+    await conn.query('DELETE FROM registrations WHERE camp_id = ?', [req.params.id]);
+    
+    // Finally delete the camp
+    const [result] = await conn.query(
+      'DELETE FROM camps WHERE camp_id = ?',
+      [req.params.id]
+    );
+
+    if (result.affectedRows === 0) {
+      await conn.rollback();
+      return res.status(404).json({ message: "Camp not found" });
+    }
+
+    await conn.commit();
+    res.json({ message: "Camp and all related data deleted successfully" });
+  } catch (error) {
+    if (conn) await conn.rollback();
+    console.error('Delete camp error:', error);
+    res.status(500).json({ message: error.message || "Server error" });
+  } finally {
+    if (conn) conn.release();
   }
 });
 

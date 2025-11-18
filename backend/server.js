@@ -30,7 +30,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Admin-Password']
 }));
 
 // --- Global preflight handler (handle OPTIONS before router parsing) ---
@@ -48,7 +48,7 @@ app.use((req, res, next) => {
     }
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Admin-Password');
     return res.sendStatus(204);
   }
   next();
@@ -80,6 +80,8 @@ app.use('/api/users', userRoutes);
 app.use('/api/camps', campRoutes);
 app.use('/api/registrations', registrationRoutes);
 app.use('/api/doctor-exams', doctorRoutes);
+
+console.log('Routes registered: /api/auth, /api/users, /api/camps, /api/registrations, /api/doctor-exams');
 
 // --- 404 handler (include CORS headers) ---
 app.use((req, res) => {

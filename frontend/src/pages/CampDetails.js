@@ -48,8 +48,8 @@ function CampDetails() {
   const fetchCampDetails = async () => {
     try {
       const [campResponse, registrationsResponse] = await Promise.all([
-        axios.get(`/api/camps/${id}`),
-        axios.get(`/api/camps/${id}/registrations`)
+        axios.get(`/camps/${id}`),
+        axios.get(`/camps/${id}/registrations`)
       ]);
 
       setFormData({

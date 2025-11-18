@@ -1,7 +1,26 @@
 const express = require('express');
 const router = express.Router();
-const { verifyToken, isDoctor } = require('../middleware/auth.middleware');
+const { verifyToken, isDoctor, verifyAdminPassword } = require('../middleware/auth.middleware');
 const db = require('../config/database');
+
+// Get all doctor exams (admin/doctor)
+router.get('/', verifyToken, async (req, res) => {
+  try {
+    const [rows] = await db.query(
+      `SELECT d.*, u.username as recorded_by, 
+       CONCAT(r.first_name, ' ', r.last_name) as patient_name,
+       r.opd_number
+       FROM doctor_exams d
+       LEFT JOIN users u ON d.user_id = u.user_id
+       LEFT JOIN registrations r ON d.registration_id = r.registration_id
+       ORDER BY d.created_at DESC`
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error('Error fetching all exams:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
 // Create a doctor exam record
 router.post('/', verifyToken, isDoctor, async (req, res) => {
@@ -61,7 +80,7 @@ router.get('/registration/:registration_id', verifyToken, async (req, res) => {
   try {
     const registrationId = req.params.registration_id;
     const [rows] = await db.query(
-      `SELECT d.*, u.username as recorded_by
+      `SELECT d.*, u.username as recorded_by, d.created_at as exam_date
        FROM doctor_exams d
        LEFT JOIN users u ON d.user_id = u.user_id
        WHERE d.registration_id = ?
@@ -90,6 +109,21 @@ router.get('/:id', verifyToken, async (req, res) => {
     res.json(rows[0]);
   } catch (err) {
     console.error('Error fetching exam:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Delete doctor exam by id
+router.delete('/:id', [verifyToken, verifyAdminPassword], async (req, res) => {
+  try {
+    const id = req.params.id;
+    const [result] = await db.query('DELETE FROM doctor_exams WHERE doctor_exam_id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Doctor exam not found' });
+    }
+    res.json({ message: 'Doctor exam deleted successfully' });
+  } catch (err) {
+    console.error('Error deleting exam:', err);
     res.status(500).json({ message: 'Server error' });
   }
 });

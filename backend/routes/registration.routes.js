@@ -7,7 +7,12 @@ const db = require('../config/database');
 router.get('/', verifyToken, async (req, res) => {
   try {
     const [registrations] = await db.query(
-      'SELECT * FROM registration_list_view ORDER BY opd_number DESC'
+      `SELECT r.*, c.camp_name, c.camp_date, gt.type_name AS guardian_type, ms.status_name AS marital_status
+       FROM registrations r
+       JOIN camps c ON r.camp_id = c.camp_id
+       JOIN guardian_types gt ON r.guardian_type_id = gt.type_id
+       LEFT JOIN marital_status ms ON r.marital_status_id = ms.status_id
+       ORDER BY r.opd_number DESC`
     );
     res.json(registrations);
   } catch (error) {
@@ -51,8 +56,10 @@ router.get('/camp/:camp_id', verifyToken, async (req, res) => {
 
 // Create new registration
 router.post('/', verifyToken, async (req, res) => {
+  console.log('=== REGISTRATION ROUTE VERSION 2.0 - WITH OPD_NUMBER FIX ===');
   console.log('Registration request body:', req.body);
   console.log('Registration number received:', req.body.registration_number);
+  console.log('OPD number received:', req.body.opd_number);
   
   const {
     opd_number,
@@ -188,7 +195,8 @@ router.post('/', verifyToken, async (req, res) => {
 
     console.log('SQL Query:', insertQuery);
     console.log('SQL Values:', insertValues);
-    console.log('Registration number being inserted:', insertValues[1]); // registration_number is the second value
+    console.log('OPD number being inserted (first value):', insertValues[0]);
+    console.log('Registration number being inserted (third value):', insertValues[2]);
 
     const [result] = await conn.query(insertQuery, insertValues);
 
@@ -373,6 +381,58 @@ router.put('/:id', verifyToken, async (req, res) => {
     if (conn) await conn.rollback();
     res.status(500).json({ 
       message: 'Failed to update registration',
+      error: process.env.NODE_ENV !== 'production' ? error.message : undefined
+    });
+  } finally {
+    if (conn) conn.release();
+  }
+});
+
+// Delete registration (Admin only)
+const { isAdmin, verifyAdminPassword } = require('../middleware/auth.middleware');
+router.delete('/:id', [verifyToken, isAdmin, verifyAdminPassword], async (req, res) => {
+  const registrationId = req.params.id;
+  let conn;
+  
+  try {
+    conn = await db.getConnection();
+    await conn.beginTransaction();
+
+    // First, delete related doctor exams
+    await conn.query(
+      'DELETE FROM doctor_exams WHERE registration_id = ?',
+      [registrationId]
+    );
+
+    // Then, delete related consultation reasons
+    await conn.query(
+      'DELETE FROM registration_reasons WHERE registration_id = ?',
+      [registrationId]
+    );
+
+    // Finally, delete the registration
+    const [result] = await conn.query(
+      'DELETE FROM registrations WHERE registration_id = ?',
+      [registrationId]
+    );
+
+    if (result.affectedRows === 0) {
+      await conn.rollback();
+      return res.status(404).json({ message: 'Registration not found' });
+    }
+
+    await conn.commit();
+    
+    res.json({
+      message: 'Registration deleted successfully',
+      registrationId
+    });
+
+  } catch (error) {
+    console.error('Delete registration error:', error);
+    if (conn) await conn.rollback();
+    res.status(500).json({ 
+      message: 'Failed to delete registration',
       error: process.env.NODE_ENV !== 'production' ? error.message : undefined
     });
   } finally {

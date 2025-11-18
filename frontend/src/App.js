@@ -10,10 +10,13 @@ import PrivateRoute from './components/PrivateRoute';
 import Login from './pages/Login';
 import Camps from './pages/Camps';
 import CampDetails from './pages/CampDetails';
-import CampCreation from './pages/CampCreation';
+import CampCreatePage from './pages/CampCreatePage';
 import Registration from './pages/Registration';
 import RegistrationList from './pages/RegistrationList';
+import RegistrationListSimple from './pages/RegistrationListSimple';
+import AllRegistrations from './pages/AllRegistrations';
 import AdminDashboard from './pages/AdminDashboard';
+import DeleteManager from './pages/DeleteManager';
 import StatisticsDashboard from './pages/StatisticsDashboard';
 import UserManagement from './pages/UserManagement';
 import CampEdit from './pages/CampEdit';
@@ -53,17 +56,18 @@ function App() {
                 </PrivateRoute>
               } />
               <Route path="camps" element={<PrivateRoute><Camps /></PrivateRoute>} />
-              <Route path="camps/create" element={<PrivateRoute><CampCreation /></PrivateRoute>} />
-              <Route path="camps/:id" element={<PrivateRoute><CampDetails /></PrivateRoute>} />
+              <Route path="camps/create" element={<PrivateRoute><CampCreatePage /></PrivateRoute>} />
+              <Route path="camps/:camp_id" element={<PrivateRoute><CampDetails /></PrivateRoute>} />
               <Route path="camps/:camp_id/edit" element={<PrivateRoute><CampEdit /></PrivateRoute>} />
               <Route path="camps/:camp_id/register" element={<PrivateRoute><CampRegister /></PrivateRoute>} />
-              <Route path="camps/:camp_id/registrations" element={<PrivateRoute><CampRegistrations /></PrivateRoute>} />
+              <Route path="camps/:camp_id/registrations" element={<PrivateRoute><RegistrationList /></PrivateRoute>} />
+              <Route path="registrations" element={<PrivateRoute><AllRegistrations /></PrivateRoute>} />
               <Route path="registration/:id" element={<PrivateRoute><PatientDetails /></PrivateRoute>} />
               <Route path="registration/:id/edit" element={<PrivateRoute><RegistrationEdit /></PrivateRoute>} />
               <Route path="registration" element={<PrivateRoute><Registration /></PrivateRoute>} />
               <Route path="registrations/:id/exam" element={<PrivateRoute><DoctorExam /></PrivateRoute>} />
-              <Route path="registrations" element={<PrivateRoute><RegistrationList /></PrivateRoute>} />
               <Route path="admin" element={<PrivateRoute><AdminDashboard /></PrivateRoute>} />
+              <Route path="admin/delete-manager" element={<PrivateRoute><DeleteManager /></PrivateRoute>} />
               <Route path="admin/statistics" element={<PrivateRoute><StatisticsDashboard /></PrivateRoute>} />
               <Route path="admin/users" element={<PrivateRoute><UserManagement /></PrivateRoute>} />
             </Route>

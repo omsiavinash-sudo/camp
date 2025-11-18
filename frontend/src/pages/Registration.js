@@ -15,17 +15,21 @@ import {
   FormControlLabel,
   FormGroup,
   InputAdornment,
-  Divider
+  Divider,
+  CircularProgress,
+  alpha
 } from '@mui/material';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
+import { useNavigate } from 'react-router-dom';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import axios from '../utils/axios';
 
 // Field size constants for manual adjustment
 const FIELD_SIZES = {
-  height: '50px',      // Adjust this value to change field height
-  fontSize: '1.1rem',  // Adjust this value to change text size
-  labelSize: '1rem',   // Adjust this value to change label size
+  height: '42px',      // Adjust this value to change field height
+  fontSize: '0.9rem',  // Adjust this value to change text size
+  labelSize: '0.875rem',   // Adjust this value to change label size
   width: '100%',       // This can be overridden in individual fields
 };
 
@@ -54,6 +58,7 @@ const CONSULTATION_REASONS = [
 ];
 
 function Registration({ campId = '' }) {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
   opd_number: '',
   registration_number: '',
@@ -82,6 +87,7 @@ function Registration({ campId = '' }) {
   });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [camps, setCamps] = useState([]);
 
   useEffect(() => {
@@ -101,7 +107,7 @@ function Registration({ campId = '' }) {
   useEffect(() => {
     // fetch available camps for dropdown
     let mounted = true;
-    axios.get('/api/camps')
+    axios.get('/camps')
       .then(res => {
         if (!mounted) return;
         setCamps(res.data || []);
@@ -204,9 +210,10 @@ function Registration({ campId = '' }) {
     setSuccess('');
     const v = validate();
     if (v) { setError(v); return; }
+    setSubmitting(true);
     try {
       const payload = toPayload(formData);
-      const res = await axios.post('/api/registrations', payload);
+      const res = await axios.post('/registrations', payload);
       setSuccess(res.data?.message || 'Registration successful');
       // reset some fields but keep OPD regenerated
   setFormData(f => ({ ...f, opd_number: '', registration_number: '', first_name: '', last_name: '', middle_name: '', guardian_type_id: '', guardian_name: '', age: '', mobile: '', aadhar: '', email: '', address: '', remarks: '', last_period_date: null, marital_status_id: '', marriage_date: null, children_count: '', abortion_count: '', highest_education: '', employment: '', vaccination_awareness: false, previously_screened: false, consultation_reasons: [] }));
@@ -221,26 +228,132 @@ function Registration({ campId = '' }) {
     } catch (err) {
       const serverMsg = err?.response?.data?.error || err?.response?.data?.message;
       setError(serverMsg || 'Registration failed. Please check your details.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <Box sx={{ minHeight: '100vh', py: 4, background: '#f6f9fc' }}>
-      <Box sx={{ width: '100%', maxWidth: '100%', mx: 'auto', px: 2 }}>
-  <Paper elevation={4} sx={{ width: '100%', p: { xs: 2, md: 5 }, borderRadius: 4, boxShadow: 6, fontSize: '0.9rem' }}>
-          <Typography variant="h4" align="center" sx={{ fontWeight: 700, mb: 3, letterSpacing: 1 }}>Patient Registration</Typography>
+    <Box sx={{ 
+      minHeight: '100vh', 
+      py: 2, 
+      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+    }}>
+      <Box sx={{ width: '100%', maxWidth: '1400px', mx: 'auto', px: 2 }}>
+        <Paper 
+          elevation={0} 
+          sx={{ 
+            width: '100%', 
+            p: { xs: 2, md: 4 }, 
+            borderRadius: 3, 
+            background: 'rgba(255, 255, 255, 0.95)',
+            backdropFilter: 'blur(20px)',
+            boxShadow: `0 20px 60px ${alpha('#000', 0.3)}`,
+            fontSize: '0.9rem' 
+          }}
+        >
+          <Box sx={{ mb: 3 }}>
+            <Button
+              variant="text"
+              startIcon={<ArrowBackIcon />}
+              onClick={() => navigate(-1)}
+              sx={{
+                color: '#667eea',
+                fontWeight: 600,
+                mb: 2,
+                '&:hover': {
+                  background: 'rgba(102, 126, 234, 0.1)',
+                }
+              }}
+            >
+              Back
+            </Button>
+            <Typography 
+              variant="h4" 
+              align="center" 
+              sx={{ 
+                fontWeight: 700, 
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              Patient Registration
+            </Typography>
+          </Box>
           {error && <Alert severity="error" sx={{ mb: 2, fontSize: '0.9rem' }}>{error}</Alert>}
           {success && <Alert severity="success" sx={{ mb: 2, fontSize: '0.9rem' }}>{success}</Alert>}
           <form onSubmit={handleSubmit} style={{ fontSize: '0.9rem' }}>
             {/* Personal Details Section */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>Personal Details</Typography>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  mb: 2, 
+                  fontWeight: 700,
+                  fontSize: '1.15rem',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  borderBottom: `3px solid transparent`,
+                  borderImage: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+                  borderImageSlice: 1,
+                  pb: 0.5,
+                  display: 'inline-block',
+                  position: 'relative'
+                }}
+              >
+                Personal Details
+              </Typography>
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
-                  <TextField label="OPD Number" name="opd_number" value={formData.opd_number} fullWidth disabled variant="outlined" />
+                  <TextField 
+                    label="OPD Number" 
+                    name="opd_number" 
+                    value={formData.opd_number} 
+                    fullWidth 
+                    disabled 
+                    variant="outlined"
+                    sx={{
+                      '& .MuiInputBase-root': {
+                        borderRadius: 2,
+                        background: alpha('#667eea', 0.08),
+                        backdropFilter: 'blur(10px)',
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField label="Registration Number" name="registration_number" value={formData.registration_number} onChange={handleChange} fullWidth variant="outlined" />
+                  <TextField 
+                    label="Registration Number" 
+                    name="registration_number" 
+                    value={formData.registration_number} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    variant="outlined"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={4}>
                   <TextField 
@@ -252,64 +365,400 @@ function Registration({ campId = '' }) {
                     required 
                     variant="outlined"
                     sx={{
-                      '& .MuiInputBase-root': { height: FIELD_SIZES.height },
+                      '& .MuiInputBase-root': { height: FIELD_SIZES.height, borderRadius: 2 },
                       '& .MuiInputBase-input': { fontSize: FIELD_SIZES.fontSize },
-                      '& .MuiInputLabel-root': { fontSize: FIELD_SIZES.labelSize }
+                      '& .MuiInputLabel-root': { fontSize: FIELD_SIZES.labelSize },
+                      '& .MuiOutlinedInput-root': {
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
                     }}
                   />
                 </Grid>
                 <Grid item xs={12} sm={4}>
-                  <TextField label="Middle Name" name="middle_name" value={formData.middle_name} onChange={handleChange} fullWidth variant="outlined" />
+                  <TextField 
+                    label="Middle Name" 
+                    name="middle_name" 
+                    value={formData.middle_name} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    variant="outlined"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={4}>
-                  <TextField label="Last Name" name="last_name" value={formData.last_name} onChange={handleChange} fullWidth required variant="outlined" />
+                  <TextField 
+                    label="Last Name" 
+                    name="last_name" 
+                    value={formData.last_name} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    required 
+                    variant="outlined"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField label="Age" name="age" value={formData.age} onChange={handleChange} type="number" fullWidth required variant="outlined" inputProps={{ min: 0, max: 150, step: 1 }} />
+                  <TextField 
+                    label="Age" 
+                    name="age" 
+                    value={formData.age} 
+                    onChange={handleChange} 
+                    type="number" 
+                    fullWidth 
+                    required 
+                    variant="outlined" 
+                    inputProps={{ min: 0, max: 150, step: 1 }}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField label="Mobile" name="mobile" value={formData.mobile} onChange={handleChange} fullWidth required variant="outlined" InputProps={{ startAdornment: <InputAdornment position="start">+91</InputAdornment> }} helperText="10 digits" />
+                  <TextField 
+                    label="Mobile" 
+                    name="mobile" 
+                    value={formData.mobile} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    required 
+                    variant="outlined" 
+                    InputProps={{ startAdornment: <InputAdornment position="start">+91</InputAdornment> }} 
+                    helperText="10 digits"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField label="Aadhar No" name="aadhar" value={formData.aadhar} onChange={handleChange} fullWidth required variant="outlined" inputProps={{ maxLength: 12 }} helperText="12 digits" />
+                  <TextField 
+                    label="Aadhar No" 
+                    name="aadhar" 
+                    value={formData.aadhar} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    required 
+                    variant="outlined" 
+                    inputProps={{ maxLength: 12 }} 
+                    helperText="12 digits"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField label="Email" name="email" type="email" value={formData.email} onChange={handleChange} fullWidth variant="outlined" />
+                  <TextField 
+                    label="Email" 
+                    name="email" 
+                    type="email" 
+                    value={formData.email} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    variant="outlined"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
               </Grid>
             </Box>
-            <Divider sx={{ my: 3 }} />
+            <Divider sx={{ 
+              my: 2.5, 
+              background: `linear-gradient(90deg, transparent 0%, ${alpha('#667eea', 0.3)} 50%, transparent 100%)`,
+              height: '2px',
+              border: 'none'
+            }} />
             {/* Guardian Section */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>Guardian Details</Typography>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  mb: 2, 
+                  fontWeight: 700,
+                  fontSize: '1.15rem',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  borderBottom: `3px solid transparent`,
+                  borderImage: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+                  borderImageSlice: 1,
+                  pb: 0.5,
+                  display: 'inline-block'
+                }}
+              >
+                Guardian Details
+              </Typography>
               <Grid container spacing={2}>
-                <Grid item xs={12} sm={6}>
-                  <Paper variant="outlined" sx={{ p: 2, bgcolor: '#f8fbfd' }}>
-                    <Typography variant="subtitle2" sx={{ mb: 1 }}>Guardian (select one)</Typography>
+                <Grid item xs={12} sm={6} md={4}>
+                  <Paper 
+                    variant="outlined" 
+                    sx={{ 
+                      p: 1.5, 
+                      background: `linear-gradient(135deg, ${alpha('#fff', 0.8)} 0%, ${alpha('#667eea', 0.1)} 100%)`,
+                      backdropFilter: 'blur(20px)',
+                      borderRadius: 2,
+                      border: `1px solid ${alpha('#667eea', 0.2)}`,
+                      boxShadow: `0 4px 12px ${alpha('#667eea', 0.1)}`,
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 6px 16px ${alpha('#667eea', 0.2)}`,
+                        border: `1px solid ${alpha('#667eea', 0.3)}`,
+                      }
+                    }}
+                  >
+                    <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600, color: '#667eea', fontSize: '0.875rem', letterSpacing: '0.3px' }}>Guardian Relationship (select one)</Typography>
                     <FormGroup row>
                       {GUARDIAN_TYPES.map(type => (
-                        <FormControlLabel key={type.id} control={<Checkbox checked={formData.guardian_type_id === type.id} onChange={() => handleToggleGuardian(type.id)} />} label={type.name} />
+                        <FormControlLabel 
+                          key={type.id} 
+                          control={<Checkbox size="small" sx={{ color: '#667eea', '&.Mui-checked': { color: '#667eea' } }} checked={formData.guardian_type_id === type.id} onChange={() => handleToggleGuardian(type.id)} />} 
+                          label={<span style={{ fontSize: '0.875rem', fontWeight: 500 }}>{type.name}</span>} 
+                        />
                       ))}
                     </FormGroup>
                   </Paper>
                 </Grid>
-                <Grid item xs={12} sm={6}>
-                  <TextField label="Guardian Name" name="guardian_name" value={formData.guardian_name} onChange={handleChange} fullWidth required variant="outlined" />
+                <Grid item xs={12} sm={6} md={4}>
+                  <TextField 
+                    label="Guardian Name" 
+                    name="guardian_name" 
+                    value={formData.guardian_name} 
+                    onChange={handleChange} 
+                    fullWidth 
+                    required 
+                    variant="outlined"
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }}
+                  />
                 </Grid>
               </Grid>
             </Box>
-            <Divider sx={{ my: 3 }} />
+            <Divider sx={{ 
+              my: 2.5, 
+              background: `linear-gradient(90deg, transparent 0%, ${alpha('#667eea', 0.3)} 50%, transparent 100%)`,
+              height: '2px',
+              border: 'none'
+            }} />
             {/* Medical Section */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>Medical & Social Details</Typography>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  mb: 2, 
+                  fontWeight: 700,
+                  fontSize: '1.15rem',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  borderBottom: `3px solid transparent`,
+                  borderImage: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+                  borderImageSlice: 1,
+                  pb: 0.5,
+                  display: 'inline-block'
+                }}
+              >
+                Medical & Social Details
+              </Typography>
               <Grid container spacing={2} wrap="wrap" alignItems="center">
                 <Grid item>
                   <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker label="Last Period Date" value={formData.last_period_date} onChange={(date) => setFormData(prev => ({ ...prev, last_period_date: date }))} renderInput={(params) => <TextField {...params} sx={{ width: 220, height: FIELD_SIZES.height }} variant="outlined" />} />
+                    <DatePicker 
+                      label="Last Period Date" 
+                      value={formData.last_period_date} 
+                      onChange={(date) => setFormData(prev => ({ ...prev, last_period_date: date }))} 
+                      slotProps={{
+                        textField: {
+                          variant: 'outlined',
+                          sx: { 
+                            width: 180,
+                            '& .MuiOutlinedInput-root': {
+                              background: alpha('#fff', 0.5),
+                              backdropFilter: 'blur(10px)',
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease',
+                              '&:hover': {
+                                background: alpha('#667eea', 0.05),
+                                transform: 'translateY(-2px)',
+                                boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                                '& fieldset': { borderColor: '#667eea', borderWidth: '2px' }
+                              },
+                              '&.Mui-focused': {
+                                background: alpha('#fff', 0.8),
+                                transform: 'translateY(-2px)',
+                                boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                                '& fieldset': { borderColor: '#667eea', borderWidth: '2px' }
+                              }
+                            }
+                          }
+                        }
+                      }}
+                    />
                   </LocalizationProvider>
                 </Grid>
                 <Grid item>
-                  <FormControl sx={{ width: 220 }}>
+                  <FormControl sx={{ 
+                    width: 180,
+                    '& .MuiOutlinedInput-root': {
+                      background: alpha('#fff', 0.5),
+                      backdropFilter: 'blur(10px)',
+                      borderRadius: 2,
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        background: alpha('#667eea', 0.05),
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                      },
+                      '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      '&.Mui-focused': {
+                        background: alpha('#fff', 0.8),
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                      },
+                      '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                    }
+                  }}>
                     <InputLabel sx={{ fontSize: FIELD_SIZES.labelSize }}>Marital Status</InputLabel>
                     <Select 
                       name="marital_status_id" 
@@ -326,17 +775,125 @@ function Registration({ campId = '' }) {
                 </Grid>
                 <Grid item>
                   <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker label="Marriage Date" value={formData.marriage_date} onChange={(date) => setFormData(prev => ({ ...prev, marriage_date: date }))} renderInput={(params) => <TextField {...params} sx={{ width: 220, height: FIELD_SIZES.height }} variant="outlined" />} />
+                    <DatePicker 
+                      label="Marriage Date" 
+                      value={formData.marriage_date} 
+                      onChange={(date) => setFormData(prev => ({ ...prev, marriage_date: date }))} 
+                      slotProps={{
+                        textField: {
+                          variant: 'outlined',
+                          sx: { 
+                            width: 180,
+                            '& .MuiOutlinedInput-root': {
+                              background: alpha('#fff', 0.5),
+                              backdropFilter: 'blur(10px)',
+                              borderRadius: 2,
+                              transition: 'all 0.3s ease',
+                              '&:hover': {
+                                background: alpha('#667eea', 0.05),
+                                transform: 'translateY(-2px)',
+                                boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                                '& fieldset': { borderColor: '#667eea', borderWidth: '2px' }
+                              },
+                              '&.Mui-focused': {
+                                background: alpha('#fff', 0.8),
+                                transform: 'translateY(-2px)',
+                                boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                                '& fieldset': { borderColor: '#667eea', borderWidth: '2px' }
+                              }
+                            }
+                          }
+                        }
+                      }}
+                    />
                   </LocalizationProvider>
                 </Grid>
                 <Grid item>
-                  <TextField label="No. of Children" name="children_count" type="number" value={formData.children_count} onChange={handleChange} sx={{ width: 220, height: FIELD_SIZES.height }} variant="outlined" inputProps={{ min: 0 }} />
+                  <TextField 
+                    label="Children Count" 
+                    name="children_count" 
+                    type="number" 
+                    value={formData.children_count} 
+                    onChange={handleChange} 
+                    sx={{ 
+                      width: 180,
+                      '& .MuiOutlinedInput-root': {
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        borderRadius: 2,
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }} 
+                    variant="outlined" 
+                    inputProps={{ min: 0 }} 
+                  />
                 </Grid>
                 <Grid item>
-                  <TextField label="Abortions (if any)" name="abortion_count" type="number" value={formData.abortion_count} onChange={handleChange} sx={{ width: 220, height: FIELD_SIZES.height }} variant="outlined" inputProps={{ min: 0 }} />
+                  <TextField 
+                    label="Abortions" 
+                    name="abortion_count" 
+                    type="number" 
+                    value={formData.abortion_count} 
+                    onChange={handleChange} 
+                    sx={{ 
+                      width: 180,
+                      '& .MuiOutlinedInput-root': {
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        borderRadius: 2,
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }} 
+                    variant="outlined" 
+                    inputProps={{ min: 0 }} 
+                  />
                 </Grid>
                 <Grid item>
-                  <FormControl sx={{ width: 220 }}>
+                  <FormControl sx={{ 
+                    width: 180,
+                    '& .MuiOutlinedInput-root': {
+                      background: alpha('#fff', 0.5),
+                      backdropFilter: 'blur(10px)',
+                      borderRadius: 2,
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        background: alpha('#667eea', 0.05),
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                      },
+                      '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      '&.Mui-focused': {
+                        background: alpha('#fff', 0.8),
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                      },
+                      '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                    }
+                  }}>
                     <InputLabel sx={{ fontSize: FIELD_SIZES.labelSize }}>Highest Education</InputLabel>
                     <Select name="highest_education" value={formData.highest_education} onChange={handleChange} label="Highest Education" sx={{ height: FIELD_SIZES.height, fontSize: FIELD_SIZES.fontSize }}>
                       <MenuItem value="Graduate" sx={{ fontSize: FIELD_SIZES.fontSize }}>Graduate</MenuItem>
@@ -346,10 +903,57 @@ function Registration({ campId = '' }) {
                   </FormControl>
                 </Grid>
                 <Grid item>
-                  <TextField label="Employment" name="employment" value={formData.employment} onChange={handleChange} sx={{ width: 220, height: FIELD_SIZES.height }} variant="outlined" />
+                  <TextField 
+                    label="Employment" 
+                    name="employment" 
+                    value={formData.employment} 
+                    onChange={handleChange} 
+                    sx={{ 
+                      width: 180,
+                      '& .MuiOutlinedInput-root': {
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        borderRadius: 2,
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }} 
+                    variant="outlined" 
+                  />
                 </Grid>
                 <Grid item>
-                  <FormControl sx={{ width: 220 }}>
+                  <FormControl sx={{ 
+                    width: 180,
+                    '& .MuiOutlinedInput-root': {
+                      background: alpha('#fff', 0.5),
+                      backdropFilter: 'blur(10px)',
+                      borderRadius: 2,
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        background: alpha('#667eea', 0.05),
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                      },
+                      '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      '&.Mui-focused': {
+                        background: alpha('#fff', 0.8),
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                      },
+                      '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                    }
+                  }}>
                     <InputLabel sx={{ fontSize: FIELD_SIZES.labelSize }}>Camp Selection</InputLabel>
                     <Select
                       name="camp_id"
@@ -366,37 +970,197 @@ function Registration({ campId = '' }) {
                   </FormControl>
                 </Grid>
                 <Grid item>
-                  <TextField label="Address" name="address" value={formData.address} onChange={handleChange} sx={{ width: 400 }} multiline minRows={2} maxRows={4} variant="outlined" />
+                  <TextField 
+                    label="Address" 
+                    name="address" 
+                    value={formData.address} 
+                    onChange={handleChange} 
+                    sx={{ 
+                      width: 350,
+                      '& .MuiOutlinedInput-root': {
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        borderRadius: 2,
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }} 
+                    multiline 
+                    minRows={2} 
+                    maxRows={3} 
+                    variant="outlined" 
+                  />
                 </Grid>
                 <Grid item>
-                  <TextField label="Remarks" name="remarks" value={formData.remarks} onChange={handleChange} sx={{ width: 400 }} multiline minRows={2} maxRows={4} variant="outlined" />
+                  <TextField 
+                    label="Remarks" 
+                    name="remarks" 
+                    value={formData.remarks} 
+                    onChange={handleChange} 
+                    sx={{ 
+                      width: 350,
+                      '& .MuiOutlinedInput-root': {
+                        background: alpha('#fff', 0.5),
+                        backdropFilter: 'blur(10px)',
+                        borderRadius: 2,
+                        transition: 'all 0.3s ease',
+                        '&:hover': {
+                          background: alpha('#667eea', 0.05),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                        },
+                        '&:hover fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                        '&.Mui-focused': {
+                          background: alpha('#fff', 0.8),
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 4px 12px ${alpha('#667eea', 0.2)}`,
+                        },
+                        '&.Mui-focused fieldset': { borderColor: '#667eea', borderWidth: '2px' },
+                      }
+                    }} 
+                    multiline 
+                    minRows={2} 
+                    maxRows={3} 
+                    variant="outlined" 
+                  />
                 </Grid>
               </Grid>
             </Box>
-            <Divider sx={{ my: 3 }} />
+            <Divider sx={{ 
+              my: 2.5, 
+              background: `linear-gradient(90deg, transparent 0%, ${alpha('#667eea', 0.3)} 50%, transparent 100%)`,
+              height: '2px',
+              border: 'none'
+            }} />
             {/* Screening & Awareness Section */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>Screening & Awareness</Typography>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  mb: 2, 
+                  fontWeight: 700,
+                  fontSize: '1.15rem',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  borderBottom: `3px solid transparent`,
+                  borderImage: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+                  borderImageSlice: 1,
+                  pb: 0.5,
+                  display: 'inline-block'
+                }}
+              >
+                Screening & Awareness
+              </Typography>
               <Grid container spacing={2}>
                 <Grid item xs={12} sm={6}>
-                  <FormControlLabel control={<Checkbox checked={formData.vaccination_awareness} onChange={(e) => setFormData(prev => ({ ...prev, vaccination_awareness: e.target.checked }))} />} label="Awareness regarding Vaccination" />
+                  <Paper
+                    sx={{
+                      p: 1.5,
+                      background: `linear-gradient(135deg, ${alpha('#fff', 0.8)} 0%, ${alpha('#667eea', 0.08)} 100%)`,
+                      backdropFilter: 'blur(20px)',
+                      borderRadius: 2,
+                      border: `1px solid ${alpha('#667eea', 0.2)}`,
+                      boxShadow: `0 2px 8px ${alpha('#667eea', 0.1)}`,
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                      }
+                    }}
+                  >
+                    <FormControlLabel 
+                      control={<Checkbox size="small" sx={{ color: '#667eea', '&.Mui-checked': { color: '#667eea' } }} checked={formData.vaccination_awareness} onChange={(e) => setFormData(prev => ({ ...prev, vaccination_awareness: e.target.checked }))} />} 
+                      label={<span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Awareness regarding Vaccination</span>} 
+                    />
+                  </Paper>
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <FormControlLabel control={<Checkbox checked={formData.previously_screened} onChange={(e) => setFormData(prev => ({ ...prev, previously_screened: e.target.checked }))} />} label="Has ever been screened" />
+                  <Paper
+                    sx={{
+                      p: 1.5,
+                      background: `linear-gradient(135deg, ${alpha('#fff', 0.8)} 0%, ${alpha('#667eea', 0.08)} 100%)`,
+                      backdropFilter: 'blur(20px)',
+                      borderRadius: 2,
+                      border: `1px solid ${alpha('#667eea', 0.2)}`,
+                      boxShadow: `0 2px 8px ${alpha('#667eea', 0.1)}`,
+                      transition: 'all 0.3s ease',
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: `0 4px 12px ${alpha('#667eea', 0.15)}`,
+                      }
+                    }}
+                  >
+                    <FormControlLabel 
+                      control={<Checkbox size="small" sx={{ color: '#667eea', '&.Mui-checked': { color: '#667eea' } }} checked={formData.previously_screened} onChange={(e) => setFormData(prev => ({ ...prev, previously_screened: e.target.checked }))} />} 
+                      label={<span style={{ fontSize: '0.9rem', fontWeight: 500 }}>Previously Screened</span>} 
+                    />
+                  </Paper>
                 </Grid>
               </Grid>
             </Box>
-            <Divider sx={{ my: 3 }} />
+            <Divider sx={{ 
+              my: 2.5, 
+              background: `linear-gradient(90deg, transparent 0%, ${alpha('#667eea', 0.3)} 50%, transparent 100%)`,
+              height: '2px',
+              border: 'none'
+            }} />
             {/* Reason for Consultation Section */}
             <Box sx={{ mb: 3 }}>
-              <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>Reason for Consultation</Typography>
-              <Paper sx={{ p: 2, background: '#f8fbfd' }} variant="outlined">
-                <Grid container spacing={2}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  mb: 2, 
+                  fontWeight: 700,
+                  fontSize: '1.15rem',
+                  letterSpacing: '0.5px',
+                  textTransform: 'uppercase',
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  borderBottom: `3px solid transparent`,
+                  borderImage: 'linear-gradient(90deg, #667eea 0%, #764ba2 100%)',
+                  borderImageSlice: 1,
+                  pb: 0.5,
+                  display: 'inline-block'
+                }}
+              >
+                Reason for Consultation
+              </Typography>
+              <Paper 
+                sx={{ 
+                  p: 2, 
+                  background: `linear-gradient(135deg, ${alpha('#fff', 0.8)} 0%, ${alpha('#667eea', 0.1)} 100%)`,
+                  backdropFilter: 'blur(20px)',
+                  borderRadius: 2,
+                  border: `1px solid ${alpha('#667eea', 0.2)}`,
+                  boxShadow: `0 4px 12px ${alpha('#667eea', 0.1)}`,
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    boxShadow: `0 6px 16px ${alpha('#667eea', 0.15)}`,
+                  }
+                }} 
+                variant="outlined"
+              >
+                <Grid container spacing={1.5}>
                   {CONSULTATION_REASONS.map(r => (
                     <Grid item xs={12} sm={6} md={4} key={r.id}>
                       <FormControlLabel
-                        control={<Checkbox checked={formData.consultation_reasons.includes(r.id)} onChange={() => handleToggleReason(r.id)} />}
-                        label={r.name}
+                        control={<Checkbox size="small" sx={{ color: '#667eea', '&.Mui-checked': { color: '#667eea' } }} checked={formData.consultation_reasons.includes(r.id)} onChange={() => handleToggleReason(r.id)} />}
+                        label={<span style={{ fontSize: '0.9rem', fontWeight: 500 }}>{r.name}</span>}
                         sx={{ width: '100%' }}
                       />
                     </Grid>
@@ -404,8 +1168,30 @@ function Registration({ campId = '' }) {
                 </Grid>
               </Paper>
             </Box>
-            <Box sx={{ mt: 4 }}>
-              <Button type="submit" variant="contained" color="primary" fullWidth sx={{ py: 1.5, fontSize: 18, fontWeight: 600, letterSpacing: 1 }}>Register Patient</Button>
+            <Box sx={{ mt: 3 }}>
+              <Button 
+                type="submit" 
+                variant="contained" 
+                fullWidth 
+                disabled={submitting}
+                startIcon={submitting ? <CircularProgress size={20} color="inherit" /> : null}
+                sx={{ 
+                  py: 1.5, 
+                  fontSize: '1rem', 
+                  fontWeight: 700,
+                  borderRadius: 2,
+                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                  boxShadow: `0 6px 20px ${alpha('#667eea', 0.4)}`,
+                  transition: 'all 0.3s ease',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #764ba2 0%, #667eea 100%)',
+                    transform: 'translateY(-2px)',
+                    boxShadow: `0 8px 25px ${alpha('#667eea', 0.5)}`,
+                  }
+                }}
+              >
+                {submitting ? 'Registering...' : 'Register Patient'}
+              </Button>
             </Box>
           </form>
         </Paper>

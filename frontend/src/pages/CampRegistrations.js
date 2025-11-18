@@ -16,7 +16,7 @@ export default function CampRegistrations() {
     if (!camp_id) return;
     setLoading(true);
     setError('');
-    axios.get(`/api/registrations/camp/${camp_id}`)
+    axios.get(`/registrations/camp/${camp_id}`)
       .then(res => setRegistrations(res.data || []))
       .catch(() => setError('Failed to load registrations'))
       .finally(() => setLoading(false));

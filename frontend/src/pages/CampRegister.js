@@ -11,7 +11,7 @@ function CampRegister() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    axios.get(`/api/camps/${camp_id}`)
+    axios.get(`/camps/${camp_id}`)
       .then(res => setCamp(res.data))
       .catch(() => setError('Failed to load camp details'))
       .finally(() => setLoading(false));
