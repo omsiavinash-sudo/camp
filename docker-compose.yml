@@ -49,7 +49,7 @@ services:
       context: /home/ubuntu/application/frontend
       dockerfile: Dockerfile
       args:
-        REACT_APP_API_URL: "http://13.234.168.116:5000"
+        REACT_APP_API_URL: "http://13.234.168.116:5000/api"
     image: mycamp-frontend:latest
     container_name: mycamp-frontend
     restart: unless-stopped
